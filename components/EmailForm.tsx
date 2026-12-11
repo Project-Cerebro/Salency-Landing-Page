@@ -66,6 +66,10 @@ export function EmailForm({
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isSuccess, setIsSuccess] = useState(false);
     const [serverError, setServerError] = useState<string | null>(null);
+    // Polite live region text: set when a submit is blocked by field errors,
+    // so screen readers hear that something needs fixing. Focus then moves to
+    // the first invalid field, whose aria-describedby reads the specific error.
+    const [errorSummary, setErrorSummary] = useState('');
     const successHeadingRef = useRef<HTMLHeadingElement>(null);
     const { register, handleSubmit, formState: { errors }, setValue } = useForm<FormData>({
         mode: 'onSubmit',
@@ -83,7 +87,13 @@ export function EmailForm({
         if (isSuccess) successHeadingRef.current?.focus();
     }, [isSuccess]);
 
+    const onInvalid = (fieldErrors: Partial<Record<keyof FormData, unknown>>) => {
+        const n = Object.keys(fieldErrors).length;
+        setErrorSummary(n === 1 ? '1 field needs attention.' : `${n} fields need attention.`);
+    };
+
     const onSubmit = async (data: FormData) => {
+        setErrorSummary('');
         if (data.address) {
             setIsSuccess(true);
             return;
@@ -121,9 +131,9 @@ export function EmailForm({
     if (isSuccess) {
         return (
             <div className="pilot-form pilot-form--done" role="status">
-                <h3 ref={successHeadingRef} tabIndex={-1} className="pilot-form-title">
+                <h2 ref={successHeadingRef} tabIndex={-1} className="pilot-form-title">
                     Application received.
-                </h3>
+                </h2>
                 <p className="pilot-form-sub">
                     We&apos;ll reply by email to scope the fit for your team. A confirmation
                     from the Salency team is on its way to your inbox.
@@ -134,12 +144,12 @@ export function EmailForm({
 
     return (
         <form
-            onSubmit={handleSubmit(onSubmit)}
+            onSubmit={handleSubmit(onSubmit, onInvalid)}
             className="pilot-form"
             noValidate
             suppressHydrationWarning
         >
-            <h3 className="pilot-form-title">Apply for the pilot</h3>
+            <h2 className="pilot-form-title">Apply for the pilot</h2>
             <p className="pilot-form-sub">
                 Tell us about your team. We&apos;ll reply by email to scope the fit.
             </p>
@@ -156,6 +166,10 @@ export function EmailForm({
                     </p>
                 </div>
             )}
+
+            <p className="sr-only" aria-live="polite" aria-atomic="true">
+                {errorSummary}
+            </p>
 
             {serverError && (
                 <div className="pilot-form-alert" role="alert">

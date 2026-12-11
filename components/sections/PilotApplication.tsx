@@ -53,7 +53,7 @@ export function PilotApplication() {
         <div className="apply-sidebar">
           {APPLY_CARDS.map((card) => (
             <div key={card.title} className="apply-card">
-              <h3>{card.title}</h3>
+              <h2>{card.title}</h2>
               <ul>
                 {card.items.map((item) => (
                   <li key={item}>
